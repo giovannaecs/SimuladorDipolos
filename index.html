@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Acoplamento de Dipolos - 2.45 GHz</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --cyan: #00e5ff;
+            --orange: #ff9100;
+            --slate: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .simulator-container {
+            background-color: var(--panel-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 900px;
+            width: 100%;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 20px;
+        }
+
+        h1 { margin: 0; color: var(--cyan); font-size: 24px; }
+        p.subtitle { margin: 5px 0 0; color: var(--slate); font-size: 14px; }
+
+        .visual-panel {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #020617;
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Grid background for technical feel */
+        .visual-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        .metric-box {
+            background: #0f172a;
+            border-left: 4px solid var(--orange);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .metric-box.cyan-border { border-left-color: var(--cyan); }
+
+        .metric-label { font-size: 12px; color: var(--slate); text-transform: uppercase; letter-spacing: 1px; }
+        .metric-value { font-size: 28px; font-weight: bold; margin-top: 5px; font-family: monospace; }
+
+        .slider-container { margin-top: 20px; }
+        
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--cyan);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--slate);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="simulator-container">
+    <div class="header">
+        <h1>Simulador de Acoplamento por Polarização (2.45 GHz)</h1>
+        <p class="subtitle">Análise de Dipolo de Meia Onda - Impacto no Parâmetro S21</p>
+    </div>
+
+    <div class="visual-panel">
+        <svg width="300" height="300" viewBox="0 0 300 300">
+            <line x1="150" y1="20" x2="150" y2="280" stroke="#334155" stroke-dasharray="4" />
+            <line x1="20" y1="150" x2="280" y2="150" stroke="#334155" stroke-dasharray="4" />
+            
+            <g id="txAntenna" transform="translate(100, 150)">
+                <line x1="0" y1="-60" x2="0" y2="-5" stroke="#00e5ff" stroke-width="6" stroke-linecap="round"/>
+                <line x1="0" y1="5" x2="0" y2="60" stroke="#00e5ff" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="0" cy="0" r="4" fill="#ff9100"/>
+                <text x="-30" y="-70" fill="#00e5ff" font-size="12" font-family="sans-serif">Tx (S11)</text>
+                <line x1="10" y1="0" x2="40" y2="0" stroke="#00e5ff" stroke-width="2" stroke-dasharray="2,2"/>
+            </g>
+
+            <g id="rxAntenna" transform="translate(200, 150)">
+                <g id="rxDipoleGroup">
+                    <line x1="0" y1="-60" x2="0" y2="-5" stroke="#ff9100" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="0" y1="5" x2="0" y2="60" stroke="#ff9100" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="0" cy="0" r="4" fill="#00e5ff"/>
+                </g>
+                <text x="15" y="-70" fill="#ff9100" font-size="12" font-family="sans-serif">Rx (S22)</text>
+            </g>
+            
+            <path id="angleArc" d="M 200,90 A 60,60 0 0,1 260,150" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" style="display:none;"/>
+        </svg>
+    </div>
+
+    <div class="controls-panel">
+        
+        <div class="slider-container">
+            <div class="metric-label" style="margin-bottom: 10px; color: var(--text-main);">
+                Ângulo de Rotação (Polarização Cruzada): <span id="angleText" style="color: var(--cyan); font-weight: bold; font-size: 16px;">0°</span>
+            </div>
+            <input type="range" id="angleSlider" min="0" max="90" step="1" value="0">
+            <div class="slider-labels">
+                <span>0° (Paralelo)</span>
+                <span>90° (Perpendicular)</span>
+            </div>
+        </div>
+
+        <div class="metric-box cyan-border">
+            <div class="metric-label">Parâmetro S21 / S12 Estimado (Transmissão)</div>
+            <div class="metric-value" id="s21Value">-10.50 dB</div>
+            <div class="metric-label" style="font-size: 10px; margin-top: 5px;">*Reflete o acoplamento mútuo em 2.45 GHz</div>
+        </div>
+
+        <div class="metric-box">
+            <div class="metric-label">Fator de Perda de Polarização (PLF)</div>
+            <div class="metric-value" id="plfValue">1.000</div>
+            <div class="metric-label" style="font-size: 10px; margin-top: 5px;">*PLF = cos²(θ). Eficiência de transferência de energia.</div>
+        </div>
+        
+        <div class="metric-box" style="border-left-color: #334155; opacity: 0.7;">
+            <div class="metric-label">S11 / S22 (Reflexão)</div>
+            <div class="metric-value" style="font-size: 20px;">~ -27.0 dB</div>
+            <div class="metric-label" style="font-size: 10px; margin-top: 5px;">*A rotação não altera a ressonância individual da antena.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Referências aos elementos do DOM
+    const slider = document.getElementById('angleSlider');
+    const angleText = document.getElementById('angleText');
+    const rxDipoleGroup = document.getElementById('rxDipoleGroup');
+    const s21ValueText = document.getElementById('s21Value');
+    const plfValueText = document.getElementById('plfValue');
+    
+    // Constantes baseadas nos gráficos do CST
+    const S21_MAX_DB = -10.5; // Valor do S21 paralelo
+    const NOISE_FLOOR_DB = -180.0; // Piso de ruído no caso perpendicular
+
+    // Função para atualizar os valores e gráficos
+    function updateSimulation() {
+        const angleDeg = parseFloat(slider.value);
+        
+        // Atualiza UI de rotação
+        angleText.innerText = angleDeg + "°";
+        rxDipoleGroup.setAttribute('transform', `rotate(${angleDeg})`);
+
+        // Converte para radianos para o cálculo
+        const angleRad = angleDeg * (Math.PI / 180);
+
+        // Calcula o PLF = cos^2(theta)
+        const plf = Math.pow(Math.cos(angleRad), 2);
+        
+        // Calcula S21 em dB. Adicionamos 1e-20 para evitar log(0) quando plf for exatemente 0.
+        let s21_db;
+        if (angleDeg === 90) {
+            s21_db = NOISE_FLOOR_DB; // Condição de isolamento ideal/ruído
+        } else {
+            s21_db = S21_MAX_DB + 10 * Math.log10(plf + 1e-20);
+            if (s21_db < NOISE_FLOOR_DB) {
+                s21_db = NOISE_FLOOR_DB;
+            }
+        }
+
+        // Atualiza os painéis de texto
+        plfValueText.innerText = plf.toFixed(3);
+        s21ValueText.innerText = s21_db.toFixed(2) + " dB";
+        
+        // Modifica a cor do S21 para indicar eficiência
+        if (s21_db > -20) {
+            s21ValueText.style.color = "#00e5ff"; // Verde/Ciano = Bom acoplamento
+        } else if (s21_db > -40) {
+            s21ValueText.style.color = "#ff9100"; // Laranja = Atenuação moderada
+        } else {
+            s21ValueText.style.color = "#ef4444"; // Vermelho = Isolado
+        }
+    }
+
+    // Listener para o slider
+    slider.addEventListener('input', updateSimulation);
+    
+    // Inicializa
+    updateSimulation();
+</script>
+
+</body>
+</html>
